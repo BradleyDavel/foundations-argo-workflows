@@ -1,0 +1,104 @@
+# Foundations · Argo Workflows
+
+Deploy Argo Workflows with OIDC sign-in, a PostgreSQL archive and a GitHub App for repository access.
+
+## How a workflow runs
+
+```mermaid
+flowchart TD
+    user([User]) -->|HTTPS via internal ALB| server[Argo Server]
+    server <-->|Sign in| oidc[OIDC provider]
+    server -->|Create Workflow| api[Kubernetes API]
+    api -->|Workflow events| controller[Workflow Controller]
+    controller -->|Start tasks| pods[Workflow pods]
+    controller -->|Archive runs| db[(PostgreSQL)]
+    pods -.->|Optional GitHub App access| github[GitHub]
+```
+
+## 1. Configure Argo
+
+Use this example to fill in the blank fields in [deploy/values.yaml](deploy/values.yaml).
+Keep the other defaults. The example scopes the GitHub token to one repository, `acme/orders-api`.
+
+```yaml
+argo-workflows:
+  controller:
+    persistence:
+      postgresql:
+        host: postgres.example.com
+        database: workflows
+  server:
+    ingress:
+      hosts: [argo.example.com]
+    sso:
+      issuer: https://sso.example.com
+      redirectUrl: https://argo.example.com/oauth2/callback
+      rbac:
+        adminGroup: "acme:platform"
+        runnerGroup: "acme:developers"
+
+githubApp:
+  owner: acme
+  appID: "12345"
+  installID: "67890"
+
+release:
+  services: [orders-api]
+```
+
+- **Ingress** — Configure DNS and TLS for the internal ALB. Register the exact `redirectUrl` with your OIDC provider.
+- **Access** — Match both group names to the OIDC `groups` claim. Runners can submit workflows and read logs. Admins have namespace admin access.
+- **GitHub** — Install the App on the repositories in `release.services`. Grant write access to **Contents** and **Pull requests**.
+
+## 2. Set up secrets
+
+External Secrets Operator uses the `aws-secrets` ClusterSecretStore and the `GithubAccessToken` generator.
+Store these three properties in the `argo-workflows` secret in AWS Secrets Manager.
+
+```text
+ARGO_WORKFLOWS_SSO_CLIENT_ID
+ARGO_WORKFLOWS_SSO_CLIENT_SECRET
+ARGO_WORKFLOWS_GITHUB_APP_PRIVATE_KEY
+```
+
+Sync the PostgreSQL credentials separately to the Kubernetes Secret `db-secret` in the `argo` namespace.
+It needs the keys `username` and `password`.
+
+## 3. Install Argo Workflows
+
+Use Helm, [Helmfile](helmfile.yaml) and the Helm Diff plugin.
+Replace `my-cluster` with your Kubernetes context. Run this command from the repository root.
+
+```sh
+helmfile --kube-context my-cluster apply
+```
+
+The first install registers the Argo CRDs and creates the `argo-workflows` release in the `argo` namespace.
+The chart ships without workflow templates.
+
+## 4. Run your first workflow
+
+Save this example as `deploy/wf-templates/hello.yaml`. Create the directory if needed.
+
+```yaml
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: hello
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: greet
+  templates:
+    - name: greet
+      container:
+        image: busybox:1.37
+        command: [echo]
+        args: ["Hello from {{workflow.name}}"]
+```
+
+1. Run the same Helmfile command again to register `hello`.
+2. Open the Argo UI at your ingress hostname and sign in.
+3. Select **Workflow Templates → hello → Submit**. Check the pod log for `Hello from` followed by the workflow name.
+
+**Pod stuck in Pending?** Workflow pods require a node labelled `intent=temp-node` by default.
+If your pool uses a different label or taint, update `nodeSelector` and `tolerations` under `argo-workflows.controller.workflowDefaults.spec`.

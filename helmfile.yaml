@@ -1,0 +1,12 @@
+helmDefaults:
+  wait: true
+
+repositories:
+  - name: argo
+    url: https://argoproj.github.io/argo-helm
+
+releases:
+  - name: argo-workflows
+    namespace: argo
+    createNamespace: true
+    chart: ./deploy

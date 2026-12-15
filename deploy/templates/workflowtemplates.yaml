@@ -1,0 +1,23 @@
+{{- range $path, $_ := .Files.Glob "wf-templates/*.yaml" }}
+{{- $content := $.Files.Get $path }}
+{{- if eq $path "wf-templates/promote-environments.yaml" }}
+{{- $content = replace "__NAMESPACE__" ($.Release.Namespace | quote) $content }}
+{{- $content = replace "__SERVICE_ACCOUNT__" ((index $.Values "argo-workflows").workflow.serviceAccount.name | quote) $content }}
+{{- $content = replace "__GITHUB_OWNER__" (required "githubApp.owner is required" $.Values.githubApp.owner | quote) $content }}
+{{- $branches := $.Values.release.branches }}
+{{- if or (ne (len $branches) 4) (ne (len (uniq $branches)) 4) }}
+  {{- fail "release.branches must contain four distinct branch names" }}
+{{- end }}
+{{- range $i, $branch := $branches }}
+  {{- if not (regexMatch "^[a-zA-Z0-9][a-zA-Z0-9-]*$" $branch) }}
+    {{- fail "Branch names must start with a letter or digit and use only letters, digits and hyphens for Argo step names" }}
+  {{- end }}
+  {{- $content = replace (printf "__BRANCH_%d__" $i) $branch $content }}
+{{- end }}
+{{- $content = replace "      # __RELEASE_SERVICE_PARAMETERS__" (include "argo-workflow-templates.releaseServiceParameters" $ | trimPrefix "\n") $content }}
+{{- $content = replace "          # __RELEASE_SERVICE_ENV__" (include "argo-workflow-templates.releaseServiceEnv" $ | trimPrefix "\n") $content }}
+{{- $content = replace "__RELEASE_SERVICE_CATALOG__" (include "argo-workflow-templates.releaseServiceCatalog" $) $content }}
+{{- end }}
+---
+{{ $content }}
+{{- end }}

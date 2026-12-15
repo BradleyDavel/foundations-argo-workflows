@@ -1,0 +1,169 @@
+argo-workflows:
+  crds:
+    install: true
+    full: true
+    keep: true
+
+  controller:
+    replicas: 1
+
+    # Only workflow pods use the temporary node pool.
+    workflowDefaults:
+      spec:
+        nodeSelector:
+          intent: temp-node
+        tolerations:
+          - key: intent
+            operator: Equal
+            value: temp-node
+            effect: NoSchedule
+
+    # Users may execute only the WorkflowTemplates maintained by this chart.
+    # Secure mode also prevents a submitted Workflow from overriding the
+    # template's pod-level security settings.
+    workflowRestrictions:
+      templateReferencing: Secure
+
+    extraEnv:
+      - name: PGOPTIONS
+        value: "-c search_path=public"
+
+    persistence:
+      archive: true
+      postgresql:
+        host: ""
+        port: 5432
+        database: ""
+        tableName: argo_workflows
+        userNameSecret:
+          name: db-secret
+          key: username
+        passwordSecret:
+          name: db-secret
+          key: password
+        ssl: true
+        sslMode: require
+
+    resources:
+      requests:
+        cpu: 100m
+        memory: 128Mi
+      limits:
+        cpu: 500m
+        memory: 512Mi
+
+    metricsConfig:
+      enabled: false
+
+  server:
+    enabled: true
+    replicas: 1
+
+    # Restrict the UI/API server to the namespace where the workflows and their
+    # archive are managed, and use it for requests without an explicit namespace.
+    extraArgs:
+      - --namespaced
+      - --managed-namespace=$(ARGO_NAMESPACE)
+
+    nodeSelector:
+      kubernetes.io/os: linux
+
+    extraEnv:
+      - name: PGOPTIONS
+        value: "-c search_path=public"
+
+    authModes:
+      - sso
+
+    sso:
+      enabled: true
+      issuer: ""
+      redirectUrl: ""
+      sessionExpiry: 10h
+      scopes:
+        - profile
+        - email
+        - groups
+
+      # External Secrets Operator reads the OIDC client credentials from AWS.
+      externalSecret:
+        secretName: argo-workflows
+        storeName: aws-secrets
+      clientId:
+        name: argo-workflows-sso
+        key: client-id
+      clientSecret:
+        name: argo-workflows-sso
+        key: client-secret
+
+      rbac:
+        enabled: true
+        # Use the exact group names from the OIDC token.
+        adminGroup: ""
+        runnerGroup: ""
+        secretWhitelist:
+          - argo-workflows-sso
+          - argo-workflows-sso-admin.service-account-token
+          - argo-workflows-sso-runner.service-account-token
+
+    ingress:
+      enabled: true
+      ingressClassName: alb
+      annotations:
+        alb.ingress.kubernetes.io/listen-ports: '[{"HTTPS":443}]'
+        alb.ingress.kubernetes.io/scheme: internal
+        alb.ingress.kubernetes.io/target-type: ip
+      hosts: []
+
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+  executor:
+    resources:
+      requests:
+        cpu: 50m
+        memory: 64Mi
+      limits:
+        cpu: 200m
+        memory: 256Mi
+
+  workflow:
+    serviceAccount:
+      create: true
+      name: argo-workflow
+    rbac:
+      create: true
+
+githubApp:
+  owner: ""
+  appID: ""
+  installID: ""
+  permissions:
+    contents: write
+    pull_requests: write
+
+  externalSecret:
+    # Kubernetes Secret used by the GitHub token generator.
+    secretName: github-app-private-key
+    secretsManager:
+      - key: argo-workflows
+        mappings:
+          - secretKey: privateKey
+            property: ARGO_WORKFLOWS_GITHUB_APP_PRIVATE_KEY
+
+    # Optional additional SSM parameter and Secrets Manager mappings.
+    parameterStoreKey: ""
+    secretKey: ARGO_WORKFLOWS_CONFIG
+    secretsManagerKey: ""
+    secretsManagerSecretKey: ARGO_WORKFLOWS_SECRETS
+
+release:
+  # Four consecutive branches, from the first source to the final target.
+  branches: [develop, qa, uat, buffer]
+  # Repository names also restrict the GitHub App installation token.
+  services: []

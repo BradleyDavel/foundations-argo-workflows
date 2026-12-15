@@ -1,0 +1,10 @@
+apiVersion: v2
+name: argo-workflow-templates
+description: Argo Workflows with OIDC sign-in, PostgreSQL archiving and GitHub App access.
+type: application
+version: 0.1.0
+appVersion: "v4.0.8"
+dependencies:
+  - name: argo-workflows
+    version: "1.0.24"
+    repository: https://argoproj.github.io/argo-helm

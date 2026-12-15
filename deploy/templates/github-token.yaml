@@ -1,0 +1,49 @@
+{{- if not .Values.release.services }}
+  {{- fail "Set release.services to at least one repository to scope the GitHub App token" }}
+{{- end }}
+{{- $selectors := dict "ALL_SERVICES" true }}
+{{- range .Values.release.services }}
+  {{- $selector := . | upper | replace "-" "_" }}
+  {{- if or (not (regexMatch "^[A-Za-z0-9_-]+$" .)) (hasKey $selectors $selector) }}
+    {{- fail (printf "Invalid or conflicting service selector for repository %q" .) }}
+  {{- end }}
+  {{- $_ := set $selectors $selector true }}
+{{- end }}
+apiVersion: generators.external-secrets.io/v1alpha1
+kind: GithubAccessToken
+metadata:
+  name: github-token
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "argo-workflow-templates.labels" . | nindent 4 }}
+spec:
+  appID: {{ required "githubApp.appID is required" .Values.githubApp.appID | quote }}
+  installID: {{ required "githubApp.installID is required" .Values.githubApp.installID | quote }}
+  repositories:
+    {{- toYaml .Values.release.services | nindent 4 }}
+  permissions:
+    {{- toYaml .Values.githubApp.permissions | nindent 4 }}
+  auth:
+    privateKey:
+      secretRef:
+        name: {{ .Values.githubApp.externalSecret.secretName }}
+        key: privateKey
+---
+apiVersion: external-secrets.io/v1beta1
+kind: ExternalSecret
+metadata:
+  name: github-token
+  namespace: {{ .Release.Namespace }}
+  labels:
+    {{- include "argo-workflow-templates.labels" . | nindent 4 }}
+spec:
+  refreshInterval: 30m
+  target:
+    name: github-token
+    creationPolicy: Owner
+  dataFrom:
+    - sourceRef:
+        generatorRef:
+          apiVersion: generators.external-secrets.io/v1alpha1
+          kind: GithubAccessToken
+          name: github-token
