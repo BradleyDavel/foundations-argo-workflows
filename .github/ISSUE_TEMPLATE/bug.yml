@@ -1,0 +1,27 @@
+name: Bug report
+description: Report a problem with installation, sign-in, archiving or workflow execution.
+body:
+  - type: markdown
+    attributes:
+      value: Remove credentials, tokens and private hostnames. Report security vulnerabilities privately.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions
+      description: Include the repository revision and the Helm, Helmfile and Kubernetes versions.
+    validations:
+      required: true
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: How can we reproduce the problem?
+      description: Include the command or UI steps and the smallest relevant values or WorkflowTemplate excerpt.
+    validations:
+      required: true
+  - type: textarea
+    id: result
+    attributes:
+      label: Expected and actual results
+      description: Include any relevant error messages, pod events or ExternalSecret conditions.
+    validations:
+      required: true

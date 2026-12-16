@@ -7,12 +7,13 @@
 <p align="center">Despliega Argo Workflows con inicio de sesión OIDC, un archivo en PostgreSQL y una GitHub App para acceder a los repositorios.</p>
 
 <p align="center">
-  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Workflows-Argo-EF7B4D?style=flat-square" alt="Argo Workflows"></a>
+  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Argo_Workflows-v4.0.8-EF7B4D?style=flat-square" alt="Argo Workflows v4.0.8"></a>
+  <a href="../deploy/Chart.lock"><img src="https://img.shields.io/badge/Helm_chart-1.0.24-0f1689?style=flat-square" alt="Argo Workflows Helm chart 1.0.24"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> &nbsp;·&nbsp; <strong>Español</strong> &nbsp;·&nbsp; <a href="README.fr.md">Français</a> &nbsp;·&nbsp; <a href="README.pt-BR.md">Português (Brasil)</a> &nbsp;·&nbsp; <a href="README.zh-CN.md">简体中文</a>
+  <a href="../README.md" lang="en">English</a> &nbsp;·&nbsp; <strong>Español</strong> &nbsp;·&nbsp; <a href="README.fr.md" lang="fr">Français</a> &nbsp;·&nbsp; <a href="README.pt-BR.md" lang="pt-BR">Português (Brasil)</a> &nbsp;·&nbsp; <a href="README.zh-CN.md" lang="zh-CN">简体中文</a>
 </p>
 
 ## Cómo se ejecuta un flujo de trabajo
@@ -91,7 +92,7 @@ El chart no incluye plantillas de workflow.
 
 ## 4. Ejecutar tu primer flujo de trabajo
 
-Guarda este ejemplo como `deploy/wf-templates/hello.yaml`. Crea el directorio si es necesario.
+Guarda [este ejemplo](../deploy/examples/hello.yaml) como `deploy/wf-templates/hello.yaml`. Crea el directorio si es necesario.
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -125,3 +126,5 @@ Este proyecto utiliza la [licencia MIT](../LICENSE).
 Se aceptan pull requests y traducciones de la documentación. Describe el cambio y cómo lo verificaste. Mantén los README traducidos alineados con la versión en inglés y conserva las claves de configuración, los comandos y los ejemplos.
 
 Usa [GitHub Issues](https://github.com/BradleyDavel/foundations-argo-workflows/issues) para informar de errores y solicitar funciones, o [abre un pull request](https://github.com/BradleyDavel/foundations-argo-workflows/pulls).
+
+Para consultas de configuración, usa [GitHub Discussions](https://github.com/BradleyDavel/foundations-argo-workflows/discussions).

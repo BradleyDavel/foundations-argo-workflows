@@ -7,12 +7,13 @@
 <p align="center">部署 Argo Workflows，集成 OIDC 登录、PostgreSQL 工作流归档，以及用于访问仓库的 GitHub App。</p>
 
 <p align="center">
-  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Workflows-Argo-EF7B4D?style=flat-square" alt="Argo Workflows"></a>
+  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Argo_Workflows-v4.0.8-EF7B4D?style=flat-square" alt="Argo Workflows v4.0.8"></a>
+  <a href="../deploy/Chart.lock"><img src="https://img.shields.io/badge/Helm_chart-1.0.24-0f1689?style=flat-square" alt="Argo Workflows Helm chart 1.0.24"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
 </p>
 
 <p align="center">
-  <a href="../README.md">English</a> &nbsp;·&nbsp; <a href="README.es.md">Español</a> &nbsp;·&nbsp; <a href="README.fr.md">Français</a> &nbsp;·&nbsp; <a href="README.pt-BR.md">Português (Brasil)</a> &nbsp;·&nbsp; <strong>简体中文</strong>
+  <a href="../README.md" lang="en">English</a> &nbsp;·&nbsp; <a href="README.es.md" lang="es">Español</a> &nbsp;·&nbsp; <a href="README.fr.md" lang="fr">Français</a> &nbsp;·&nbsp; <a href="README.pt-BR.md" lang="pt-BR">Português (Brasil)</a> &nbsp;·&nbsp; <strong>简体中文</strong>
 </p>
 
 ## 工作流如何运行
@@ -91,7 +92,7 @@ helmfile --kube-context my-cluster apply
 
 ## 4. 运行第一个工作流
 
-将以下示例保存为 `deploy/wf-templates/hello.yaml`。如果目录不存在，请先创建。
+将[以下示例](../deploy/examples/hello.yaml)保存为 `deploy/wf-templates/hello.yaml`。如果目录不存在，请先创建。
 
 ```yaml
 apiVersion: argoproj.io/v1alpha1
@@ -125,3 +126,5 @@ spec:
 欢迎提交 pull request 和文档翻译。请说明改动内容及验证方式。翻译版 README 应与英文版保持一致，并保留配置键、命令和示例。
 
 请通过 [GitHub Issues](https://github.com/BradleyDavel/foundations-argo-workflows/issues) 报告问题或提出功能需求，也可以[提交 pull request](https://github.com/BradleyDavel/foundations-argo-workflows/pulls)。
+
+如有配置问题，请在 [GitHub Discussions](https://github.com/BradleyDavel/foundations-argo-workflows/discussions) 中提问。
