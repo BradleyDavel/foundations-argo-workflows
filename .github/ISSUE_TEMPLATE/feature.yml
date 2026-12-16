@@ -1,0 +1,17 @@
+name: Feature request
+description: Propose a change to the chart or the workflow setup.
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow or deployment and where the current configuration falls short.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What should change?
+      description: Include an example and describe any effect on existing installations. Omit credentials.
+    validations:
+      required: true

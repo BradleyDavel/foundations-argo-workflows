@@ -1,0 +1,13 @@
+apiVersion: argoproj.io/v1alpha1
+kind: WorkflowTemplate
+metadata:
+  name: hello
+spec:
+  serviceAccountName: argo-workflow
+  entrypoint: greet
+  templates:
+    - name: greet
+      container:
+        image: busybox:1.37
+        command: [echo]
+        args: ["Hello from {{workflow.name}}"]

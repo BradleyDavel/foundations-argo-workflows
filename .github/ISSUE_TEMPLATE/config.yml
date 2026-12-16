@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Configuration help
+    url: https://github.com/BradleyDavel/foundations-argo-workflows/discussions
+    about: Ask about OIDC groups, GitHub App access, workflow templates or pod scheduling.
