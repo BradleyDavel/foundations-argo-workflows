@@ -1,11 +1,11 @@
-## Change
+## Summary
 
-What problem does this solve? Describe any changes to workflow permissions, scheduling or secret references.
+<!-- In four lines or fewer, explain what this PR fixes, improves or adds and why it matters. -->
+
+## Changes
+
+- <!-- Describe one meaningful change per bullet. -->
 
 ## Verification
 
-List the checks you ran and their results. Identify any live cluster tests. Remove credentials, tokens and private identifiers.
-
-## Upgrade
-
-List any changes required in values, OIDC clients, GitHub App permissions or AWS secret properties. If you changed the quickstart, update all README translations.
+- <!-- Describe how you checked the intended outcome and what you observed. -->
