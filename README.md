@@ -1,6 +1,19 @@
-# Foundations · Argo Workflows
+<p align="center">
+  <img src="docs/assets/foundations-brick.webp" width="148" alt="Foundations">
+</p>
 
-Deploy Argo Workflows with OIDC sign-in, a PostgreSQL archive and a GitHub App for repository access.
+<h1 align="center">FOUNDATIONS · Argo Workflows</h1>
+
+<p align="center">Deploy Argo Workflows with OIDC sign-in, a PostgreSQL archive and a GitHub App for repository access.</p>
+
+<p align="center">
+  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Workflows-Argo-EF7B4D?style=flat-square" alt="Argo Workflows"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
+</p>
+
+<p align="center">
+  <strong>English</strong> &nbsp;·&nbsp; <a href="docs/README.es.md">Español</a> &nbsp;·&nbsp; <a href="docs/README.fr.md">Français</a> &nbsp;·&nbsp; <a href="docs/README.pt-BR.md">Português (Brasil)</a> &nbsp;·&nbsp; <a href="docs/README.zh-CN.md">简体中文</a>
+</p>
 
 ## How a workflow runs
 
@@ -102,3 +115,13 @@ spec:
 
 **Pod stuck in Pending?** Workflow pods require a node labelled `intent=temp-node` by default.
 If your pool uses a different label or taint, update `nodeSelector` and `tolerations` under `argo-workflows.controller.workflowDefaults.spec`.
+
+## License
+
+This project uses the [MIT License](LICENSE).
+
+## Contributing
+
+Pull requests and documentation translations are welcome. Describe the change and how you verified it. Keep the translated READMEs aligned with the English version and preserve configuration keys, commands and examples.
+
+Use [GitHub Issues](https://github.com/BradleyDavel/foundations-argo-workflows/issues) for bug reports and feature requests, or [open a pull request](https://github.com/BradleyDavel/foundations-argo-workflows/pulls).
