@@ -7,8 +7,8 @@
 <p align="center">部署 Argo Workflows，集成 OIDC 登录、PostgreSQL 工作流归档，以及用于访问仓库的 GitHub App。</p>
 
 <p align="center">
-  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Argo_Workflows-v4.0.8-EF7B4D?style=flat-square" alt="Argo Workflows v4.0.8"></a>
-  <a href="../deploy/Chart.lock"><img src="https://img.shields.io/badge/Helm_chart-1.0.24-0f1689?style=flat-square" alt="Argo Workflows Helm chart 1.0.24"></a>
+  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Argo_Workflows-v4.1.8-EF7B4D?style=flat-square" alt="Argo Workflows v4.1.8"></a>
+  <a href="../deploy/Chart.lock"><img src="https://img.shields.io/badge/Helm_chart-2.0.22-0f1689?style=flat-square" alt="Argo Workflows Helm chart 2.0.22"></a>
   <a href="../LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
 </p>
 

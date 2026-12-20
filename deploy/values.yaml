@@ -1,4 +1,8 @@
 argo-workflows:
+  images:
+    # Keep the controller, server and CRD installer on the validated runtime.
+    tag: v4.1.8
+
   crds:
     install: true
     full: true
