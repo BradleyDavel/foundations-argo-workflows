@@ -20,17 +20,20 @@ jobs:
           git init argo
           git -C argo fetch --depth=1 https://github.com/BradleyDavel/foundations-argo-workflows.git 41912422d4c7320af733de8bfe80abde0d010f24
           git -C argo checkout --detach FETCH_HEAD
-          cp -a argo candidate
+          git init candidate
+          git -C candidate fetch --depth=1 https://github.com/BradleyDavel/foundations-argo-workflows.git 47e40f0032462e725f9c7b7ed4f7a5f063eda634
+          git -C candidate checkout --detach FETCH_HEAD
           helm repo add argo https://argoproj.github.io/argo-helm
           helm dependency build argo/deploy
-          sed -i 's/version: "1.0.24"/version: "2.0.22"/' candidate/deploy/Chart.yaml
-          helm dependency update --skip-refresh candidate/deploy
+          helm dependency build candidate/deploy
           kind create cluster --name argo-ci --wait 180s
           finish() {
             code=$?
             if [ "$code" -ne 0 ]; then
               kubectl --context kind-argo-ci -n argo get pods,workflow -o wide || true
-              kubectl --context kind-argo-ci -n argo logs deployment/argo-workflows-workflow-controller --tail=100 || true
+              kubectl --context kind-argo-ci -n argo logs deployment/argo-workflows-server --tail=80 || true
+              kubectl --context kind-argo-ci -n argo logs deployment/oidc --tail=50 || true
+              kubectl --context kind-argo-ci -n argo logs deployment/argo-workflows-workflow-controller --tail=50 || true
             fi
             kind delete cluster --name argo-ci || true
             exit "$code"
@@ -113,7 +116,7 @@ jobs:
           install_release argo/deploy
           old_uid="$(run_fixture old-fixture)"
           wait_archive "$old_uid"
-          install_release candidate/deploy --set argo-workflows.images.tag=v4.1.8
+          install_release candidate/deploy
           kubectl -n argo get deployment/argo-workflows-workflow-controller deployment/argo-workflows-server -o json |
             jq -e '[.items[].spec.template.spec.containers[]|.image|endswith(":v4.1.8")] | length == 2 and all'
           wait_archive "$old_uid"
@@ -161,7 +164,16 @@ jobs:
                 issuer: http://oidc.argo.svc.cluster.local:8080/realms/argo-fixture
                 redirectUrl: http://localhost:2746/oauth2/callback
           EOF
-          install_release candidate/deploy -f sso.yaml --set argo-workflows.images.tag=v4.1.8
+          helm template argo-workflows candidate/deploy -n argo -f fixture.yaml -f sso.yaml > sso-render.yaml
+          python3 - <<'PY'
+          import yaml
+          docs = [d for d in yaml.safe_load_all(open('sso-render.yaml')) if d]
+          secret, = [d for d in docs if d['kind'] == 'ExternalSecret' and d['metadata']['name'] == 'argo-workflows-sso']
+          assert secret['spec']['target']['name'] == 'argo-workflows-sso'
+          assert {(m['secretKey'], m['remoteRef']['property']) for m in secret['spec']['data']} == {('client-id','ARGO_WORKFLOWS_SSO_CLIENT_ID'), ('client-secret','ARGO_WORKFLOWS_SSO_CLIENT_SECRET')}
+          print('ExternalSecret target and credential mapping match the seeded OIDC fixture.')
+          PY
+          install_release candidate/deploy -f sso.yaml
           kubectl -n argo port-forward --address 127.0.0.1 svc/oidc 8080:8080 >/tmp/argo-oidc-forward.log 2>&1 &
           kubectl -n argo port-forward --address 127.0.0.1 svc/argo-workflows-server 2746:2746 >/tmp/argo-server-forward.log 2>&1 &
           echo '127.0.0.1 oidc.argo.svc.cluster.local' | sudo tee -a /etc/hosts >/dev/null
@@ -181,7 +193,7 @@ jobs:
               if not r.ok:
                   raise RuntimeError(f"HTTP {r.status_code}: {urllib.parse.urlparse(r.url).path}")
               return r
-          page = checked(session.get(base+'/oauth2/login?redirect=/', timeout=15))
+          page = checked(session.get(base+'/oauth2/redirect?redirect=/', timeout=15))
           form = BeautifulSoup(page.text, 'html.parser').find('form', id='kc-form-login')
           assert form is not None, 'Keycloak login form not reached'
           target = urllib.parse.urljoin(page.url, form['action'])
