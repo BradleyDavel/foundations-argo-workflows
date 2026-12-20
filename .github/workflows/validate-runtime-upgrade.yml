@@ -75,7 +75,7 @@ jobs:
           #!/usr/bin/env python3
           import sys, yaml
           docs = yaml.safe_load_all(sys.stdin)
-          yaml.safe_dump_all([d for d in docs if d and not d.get("apiVersion", "").startswith("external-secrets.io/")], sys.stdout, sort_keys=False)
+          yaml.safe_dump_all([d for d in docs if d and "external-secrets.io/" not in d.get("apiVersion", "")], sys.stdout, sort_keys=False)
           EOF
           chmod +x filter.py
           install_release() {
