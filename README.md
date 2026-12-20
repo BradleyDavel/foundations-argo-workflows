@@ -7,8 +7,8 @@
 <p align="center">Deploy Argo Workflows with OIDC sign-in, a PostgreSQL archive and a GitHub App for repository access.</p>
 
 <p align="center">
-  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Argo_Workflows-v4.0.8-EF7B4D?style=flat-square" alt="Argo Workflows v4.0.8"></a>
-  <a href="deploy/Chart.lock"><img src="https://img.shields.io/badge/Helm_chart-1.0.24-0f1689?style=flat-square" alt="Argo Workflows Helm chart 1.0.24"></a>
+  <a href="https://argo-workflows.readthedocs.io/"><img src="https://img.shields.io/badge/Argo_Workflows-v4.1.8-EF7B4D?style=flat-square" alt="Argo Workflows v4.1.8"></a>
+  <a href="deploy/Chart.lock"><img src="https://img.shields.io/badge/Helm_chart-2.0.22-0f1689?style=flat-square" alt="Argo Workflows Helm chart 2.0.22"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-green?style=flat-square" alt="MIT License"></a>
 </p>
 
@@ -116,6 +116,12 @@ spec:
 
 **Pod stuck in Pending?** Workflow pods require a node labelled `intent=temp-node` by default.
 If your pool uses a different label or taint, update `nodeSelector` and `tolerations` under `argo-workflows.controller.workflowDefaults.spec`.
+
+## Upgrade from Argo Workflows 4.0
+
+The controller, server and CRD installer are pinned to v4.1.8. Review the
+[upstream upgrade notes](https://argo-workflows.readthedocs.io/en/latest/upgrading/)
+before syncing. Existing SSO users need to sign in again after the upgrade.
 
 ## License
 
