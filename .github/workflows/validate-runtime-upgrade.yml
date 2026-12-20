@@ -120,3 +120,80 @@ jobs:
           new_uid="$(run_fixture new-fixture)"
           wait_archive "$new_uid"
           echo "Baseline archive retained and new workflow completed and archived on v4.1.8."
+          cat > realm.json <<'EOF'
+          {"realm":"argo-fixture","enabled":true,"sslRequired":"none","groups":[{"name":"fixture:runners"},{"name":"fixture:admins"}],"clientScopes":[{"name":"groups","protocol":"openid-connect","protocolMappers":[{"name":"groups","protocol":"openid-connect","protocolMapper":"oidc-group-membership-mapper","config":{"full.path":"false","id.token.claim":"true","access.token.claim":"true","userinfo.token.claim":"true","claim.name":"groups"}}]}],"clients":[{"clientId":"argo","enabled":true,"secret":"fixture-client-secret","publicClient":false,"standardFlowEnabled":true,"redirectUris":["https://localhost:2746/oauth2/callback"],"defaultClientScopes":["profile","email","groups"]}],"users":[{"username":"runner","firstName":"Test","lastName":"Runner","email":"runner@example.invalid","emailVerified":true,"enabled":true,"groups":["fixture:runners"],"credentials":[{"type":"password","value":"fixture-runner-password","temporary":false}]}]}
+          EOF
+          kubectl -n argo create configmap oidc-realm --from-file=realm.json
+          kubectl -n argo create secret generic argo-workflows-sso --from-literal=client-id=argo --from-literal=client-secret=fixture-client-secret
+          kubectl -n argo apply -f - <<'EOF'
+          apiVersion: apps/v1
+          kind: Deployment
+          metadata:
+            name: oidc
+          spec:
+            selector:
+              matchLabels: {app: oidc}
+            template:
+              metadata:
+                labels: {app: oidc}
+              spec:
+                containers:
+                  - name: keycloak
+                    image: quay.io/keycloak/keycloak:26.4.7
+                    args: [start-dev, --import-realm, --hostname=http://oidc.argo.svc.cluster.local:8080]
+                    readinessProbe:
+                      httpGet: {path: /realms/argo-fixture/.well-known/openid-configuration, port: 8080}
+                      initialDelaySeconds: 10
+                    volumeMounts:
+                      - {name: realm, mountPath: /opt/keycloak/data/import, readOnly: true}
+                volumes:
+                  - name: realm
+                    configMap: {name: oidc-realm}
+          EOF
+          kubectl -n argo expose deployment oidc --port=8080 --target-port=8080
+          kubectl -n argo rollout status deployment/oidc --timeout=240s
+          cat > sso.yaml <<'EOF'
+          argo-workflows:
+            server:
+              authModes: [sso]
+              sso:
+                enabled: true
+                issuer: http://oidc.argo.svc.cluster.local:8080/realms/argo-fixture
+                redirectUrl: https://localhost:2746/oauth2/callback
+          EOF
+          install_release candidate/deploy -f sso.yaml --set argo-workflows.images.tag=v4.1.8
+          kubectl -n argo port-forward --address 127.0.0.1 svc/oidc 8080:8080 >/tmp/argo-oidc-forward.log 2>&1 &
+          kubectl -n argo port-forward --address 127.0.0.1 svc/argo-workflows-server 2746:2746 >/tmp/argo-server-forward.log 2>&1 &
+          echo '127.0.0.1 oidc.argo.svc.cluster.local' | sudo tee -a /etc/hosts >/dev/null
+          for ((i=0; i<30; i++)); do
+            if curl -fsS http://oidc.argo.svc.cluster.local:8080/realms/argo-fixture/.well-known/openid-configuration >/dev/null &&
+               curl -ksS https://localhost:2746/ >/dev/null; then break; fi
+            sleep 2
+          done
+          python3 -m pip install --disable-pip-version-check --target "$RUNNER_TEMP/py" requests==2.32.5 beautifulsoup4==4.14.3
+          python3 - <<'PY'
+          import urllib.parse, requests
+          from bs4 import BeautifulSoup
+          base = 'https://localhost:2746'
+          session = requests.Session()
+          session.trust_env = False
+          # Only the disposable Argo fixture's self-signed endpoint.
+          session.verify = False
+          def checked(r):
+              if not r.ok:
+                  raise RuntimeError(f"HTTP {r.status_code}: {urllib.parse.urlparse(r.url).path}")
+              return r
+          page = checked(session.get(base+'/oauth2/login?redirect=/', timeout=15))
+          form = BeautifulSoup(page.text, 'html.parser').find('form', id='kc-form-login')
+          assert form is not None, 'Keycloak login form not reached'
+          target = urllib.parse.urljoin(page.url, form['action'])
+          assert urllib.parse.urlparse(target).hostname == 'oidc.argo.svc.cluster.local'
+          checked(session.post(target, data={'username':'runner','password':'fixture-runner-password'}, timeout=15))
+          assert session.cookies.get('authorization'), 'Argo did not issue an SSO session cookie'
+          checked(session.get(base+'/api/v1/workflows/argo', timeout=15))
+          body={'workflow':{'apiVersion':'argoproj.io/v1alpha1','kind':'Workflow','metadata':{'name':'sso-fixture','namespace':'argo'},'spec':{'workflowTemplateRef':{'name':'hello'}}}}
+          checked(session.post(base+'/api/v1/workflows/argo', json=body, timeout=15))
+          print('OIDC runner login, workflow list, and workflow submission passed.')
+          PY
+          kubectl -n argo wait workflow/sso-fixture --for='jsonpath={.status.phase}=Succeeded' --timeout=240s
+          wait_archive "$(kubectl -n argo get workflow/sso-fixture -o 'jsonpath={.metadata.uid}')"
